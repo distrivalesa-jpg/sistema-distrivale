@@ -1,0 +1,94 @@
+﻿{% extends 'core/base.html' %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>Estado de Cuenta - {{ cliente.nombre }}</h2>
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <a href="{% url 'nuevo_abono' cliente.id %}" class="btn btn-success">+ Registrar Abono</a>
+            <a href="{% url 'estado_cuenta_pdf' cliente.id %}" class="btn">📥 Descargar PDF</a>
+            <a href="{% url 'lista_clientes' %}" class="btn">Volver</a>
+        </div>
+    </div>
+
+    <!-- Información del cliente -->
+    <div style="background: #f8f9fa; padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+            <div>
+                <strong>Contacto:</strong> {{ cliente.contacto|default:"No registrado" }}
+            </div>
+            <div>
+                <strong>Límite de Crédito:</strong> ${{ cliente.limite_credito|floatformat:2 }}
+            </div>
+            <div>
+                <strong>Saldo Actual:</strong> 
+                <span style="color: {% if saldo_actual > 0 %}#e74c3c{% else %}#27ae60{% endif %}; font-weight: bold;">
+                    ${{ saldo_actual|floatformat:2 }}
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Resumen -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; margin-bottom: 2rem;">
+        <div style="background: linear-gradient(135deg, #F15A24, #FF8A5C); color: white; padding: 1rem; border-radius: 10px;">
+            <h3>Total Ventas</h3>
+            <p style="font-size: 1.3rem;">${{ total_ventas|floatformat:2 }}</p>
+        </div>
+        <div style="background: linear-gradient(135deg, #27ae60, #2ecc71); color: white; padding: 1rem; border-radius: 10px;">
+            <h3>Total Abonos</h3>
+            <p style="font-size: 1.3rem;">${{ total_abonos|floatformat:2 }}</p>
+        </div>
+        <div style="background: linear-gradient(135deg, #4A4A4A, #6B6B6B); color: white; padding: 1rem; border-radius: 10px;">
+            <h3>Saldo</h3>
+            <p style="font-size: 1.3rem;">${{ saldo_actual|floatformat:2 }}</p>
+        </div>
+    </div>
+
+    <!-- Tabla de movimientos -->
+    <h3>Historial de Movimientos</h3>
+    <div style="overflow-x: auto;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Descripción</th>
+                    <th>Debe (Ventas)</th>
+                    <th>Haber (Abonos)</th>
+                    <th>Saldo</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in movimientos %}
+                <tr style="background-color: {% if m.tipo == 'ABONO' %}#e8f5e9{% endif %};">
+                    <td>{{ m.fecha|date:"d/m/Y" }}</td>
+                    <td>{{ m.descripcion }}</td>
+                    <td>{% if m.debe > 0 %}${{ m.debe|floatformat:2 }}{% endif %}</td>
+                    <td>{% if m.haber > 0 %}${{ m.haber|floatformat:2 }}{% endif %}</td>
+                    <td><strong>${{ m.saldo|floatformat:2 }}</strong></td>
+                    <td>
+                        {% if m.tipo == 'ABONO' %}
+                            <a href="{% url 'editar_abono' m.objeto.id %}" class="btn" style="padding: 0.2rem 0.5rem;">✏️</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center">No hay movimientos registrados</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th colspan="2" style="text-align: right;">TOTALES:</th>
+                    <th>${{ total_ventas|floatformat:2 }}</th>
+                    <th>${{ total_abonos|floatformat:2 }}</th>
+                    <th>${{ saldo_actual|floatformat:2 }}</th>
+                    <th></th>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+{% endblock %}

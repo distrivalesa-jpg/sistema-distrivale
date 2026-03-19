@@ -1,0 +1,156 @@
+﻿{% extends 'core/base.html' %}
+
+{% block content %}
+<!-- ALERTAS -->
+{% if alertas %}
+<div class="card">
+    <div class="card-header">
+        <h2>🔔 Alertas y Notificaciones</h2>
+    </div>
+    {% for alerta in alertas %}
+    <div class="alert alert-{{ alerta.tipo }}" style="display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 0.5rem;">
+        <span>{{ alerta.mensaje }}</span>
+        <a href="{% url alerta.link %}" class="btn" style="width: 100%;">Ver</a>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- TARJETAS DE RESUMEN -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+    <div style="background: linear-gradient(135deg, #F15A24, #FF8A5C); color: white; padding: 1rem; border-radius: 10px;">
+        <h3 style="font-size: 0.9rem;">💰 Ventas Hoy</h3>
+        <p style="font-size: 1.5rem; font-weight: bold;">${{ total_hoy|floatformat:2 }}</p>
+        <p style="font-size: 0.8rem;">{{ cantidad_ventas_hoy }} ventas</p>
+    </div>
+    
+    <div style="background: linear-gradient(135deg, #4A4A4A, #6B6B6B); color: white; padding: 1rem; border-radius: 10px;">
+        <h3 style="font-size: 0.9rem;">📊 Ventas del Mes</h3>
+        <p style="font-size: 1.5rem; font-weight: bold;">${{ total_mes|floatformat:2 }}</p>
+        <p style="font-size: 0.8rem;">{{ cantidad_ventas_mes }} ventas</p>
+    </div>
+    
+    <div style="background: linear-gradient(135deg, #27ae60, #2ecc71); color: white; padding: 1rem; border-radius: 10px;">
+        <h3 style="font-size: 0.9rem;">📦 Stock Bajo</h3>
+        <p style="font-size: 1.5rem; font-weight: bold;">{{ cantidad_stock_bajo }}</p>
+        {% if cantidad_stock_bajo > 0 %}
+        <a href="{% url 'lista_productos' %}" style="color: white; font-size: 0.8rem;">Ver →</a>
+        {% endif %}
+    </div>
+    
+    <div style="background: linear-gradient(135deg, #e74c3c, #c0392b); color: white; padding: 1rem; border-radius: 10px;">
+        <h3 style="font-size: 0.9rem;">💰 Créditos</h3>
+        <p style="font-size: 1.5rem; font-weight: bold;">{{ clientes_saldo|length }}</p>
+        <a href="{% url 'lista_clientes' %}" style="color: white; font-size: 0.8rem;">Ver →</a>
+    </div>
+</div>
+
+<!-- PRODUCTOS MÁS VENDIDOS Y TOP VENDEDORES -->
+<div style="display: grid; grid-template-columns: 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+    <div class="card">
+        <div class="card-header">
+            <h2>🏆 Productos Más Vendidos</h2>
+            <a href="{% url 'lista_productos' %}" class="btn">Ver todos</a>
+        </div>
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                    <tr><th>Producto</th><th>Cantidad</th></tr>
+                </thead>
+                <tbody>
+                    {% for item in top_productos %}
+                    <tr>
+                        <td>{{ item.producto__descripcion }}</td>
+                        <td>{{ item.total_vendido }} und</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="2">Sin ventas</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h2>👥 Top Vendedores</h2>
+            <a href="{% url 'lista_vendedores' %}" class="btn">Ver todos</a>
+        </div>
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                    <tr><th>Vendedor</th><th>Ventas</th><th>Comisión</th></tr>
+                </thead>
+                <tbody>
+                    {% for item in top_vendedores %}
+                    <tr>
+                        <td>{{ item.vendedor__nombre }}</td>
+                        <td>${{ item.total_ventas|floatformat:2 }}</td>
+                        <td>${{ item.total_comisiones|floatformat:2 }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="3">Sin ventas</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ÚLTIMAS VENTAS -->
+<div class="card">
+    <div class="card-header">
+        <h2>🕒 Últimas Ventas</h2>
+        <a href="{% url 'lista_ventas' %}" class="btn">Ver todas</a>
+    </div>
+    <div style="overflow-x: auto;">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th><th>Fecha</th><th>Cliente</th><th>Total</th><th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for venta in ultimas_ventas %}
+                <tr>
+                    <td>{{ venta.id }}</td>
+                    <td>{{ venta.fecha|date:"d/m" }}</td>
+                    <td>{{ venta.cliente.nombre|default:"Gral" }}</td>
+                    <td>${{ venta.total }}</td>
+                    <td>
+                        <a href="{% url 'detalle_venta' venta.id %}" class="btn" style="padding: 0.3rem;">Ver</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5">Sin ventas</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ACCESOS RÁPIDOS -->
+<div class="card">
+    <div class="card-header">
+        <h2>⚡ Acciones Rápidas</h2>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.5rem;">
+        <a href="{% url 'nueva_venta' %}" class="btn btn-success">➕ Venta</a>
+        <a href="{% url 'nueva_cotizacion' %}" class="btn">📄 Cotización</a>
+        <a href="{% url 'agregar_producto' %}" class="btn">📦 Producto</a>
+        <a href="{% url 'agregar_cliente' %}" class="btn">👤 Cliente</a>
+        <a href="{% url 'agregar_vendedor' %}" class="btn">👥 Vendedor</a>
+        <a href="{% url 'reporte_mensual' %}" class="btn">📊 Reportes</a>
+    </div>
+</div>
+
+<!-- BOTÓN DE WHATSAPP ADICIONAL -->
+<div style="margin-top: 1.5rem; text-align: center;">
+    <a href="https://wa.me/584247096223?text=Hola%2C%20quisiera%20informaci%C3%B3n%20sobre%20sus%20productos" 
+       class="btn btn-whatsapp" 
+       style="width: 100%; padding: 1rem; font-size: 1.1rem;"
+       target="_blank">
+        📱 Contáctanos por WhatsApp
+    </a>
+</div>
+{% endblock %}

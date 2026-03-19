@@ -1,0 +1,37 @@
+﻿{% extends 'core/base.html' %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>Editar Cliente: {{ cliente.nombre }} - DISTRIVALE S.A.</h2>
+        <a href="{% url 'lista_clientes' %}" class="btn">Volver</a>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+        
+        <div class="form-group">
+            <label>Nombre:*</label>
+            <input type="text" name="nombre" value="{{ cliente.nombre }}" required>
+        </div>
+        
+        <div class="form-group">
+            <label>Contacto (Tel/Email):</label>
+            <input type="text" name="contacto" value="{{ cliente.contacto|default:'' }}">
+        </div>
+        
+        <div class="form-group">
+            <label>Saldo Crédito:</label>
+            <input type="number" step="0.01" name="saldo_credito" value="{{ cliente.saldo_credito }}">
+        </div>
+        
+        <div class="form-group">
+            <label>Límite de Crédito ($):</label>
+            <input type="number" step="0.01" name="limite_credito" value="{{ cliente.limite_credito }}">
+            <small style="color: #666;">0 = sin límite</small>
+        </div>
+        
+        <button type="submit" class="btn btn-success">Actualizar Cliente</button>
+    </form>
+</div>
+{% endblock %}

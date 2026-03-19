@@ -1,0 +1,77 @@
+﻿{% extends 'core/base.html' %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>Inventario de Productos</h2>
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <a href="{% url 'catalogo_productos' %}" class="btn">📖 Catálogo</a>
+            <a href="{% url 'agregar_producto' %}" class="btn btn-success">+ Nuevo</a>
+        </div>
+    </div>
+
+    {% if productos_bajos %}
+    <div class="alert alert-warning">
+        ⚠️ Stock bajo: 
+        {% for p in productos_bajos %}
+            {{ p.descripcion }} ({{ p.stock_actual }}/{{ p.stock_minimo }})
+            {% if not forloop.last %}, {% endif %}
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div style="overflow-x: auto;">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Imagen</th>
+                    <th>Descripción</th>
+                    <th>Categoría</th>
+                    <th>Stock</th>
+                    <th>Precio</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in productos %}
+                <tr>
+                    <td>{{ p.id }}</td>
+                    <td>
+                        {% if p.imagen %}
+                            <img src="{{ p.imagen.url }}" alt="{{ p.descripcion }}" style="max-width: 40px; max-height: 40px; border-radius: 5px;">
+                        {% else %}
+                            📦
+                        {% endif %}
+                    </td>
+                    <td>{{ p.descripcion|truncatechars:30 }}</td>
+                    <td>{{ p.categoria|default:"-" }}</td>
+                    <td>
+                        {{ p.stock_actual }}
+                        {% if p.stock_actual <= p.stock_minimo %}
+                            <span class="badge badge-warning">⚠️</span>
+                        {% endif %}
+                    </td>
+                    <td><strong>${{ p.precio_venta }}</strong></td>
+                    <td>
+                        <a href="{% url 'editar_producto' p.id %}" class="btn" style="padding: 0.3rem;">✏️</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7">No hay productos</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- BOTÓN DE WHATSAPP ADICIONAL -->
+<div style="margin-top: 1.5rem; text-align: center;">
+    <a href="https://wa.me/584247096223?text=Hola%2C%20quisiera%20informaci%C3%B3n%20sobre%20el%20inventario" 
+       class="btn btn-whatsapp" 
+       style="width: 100%; padding: 1rem; font-size: 1.1rem;"
+       target="_blank">
+        📱 Consultar inventario por WhatsApp
+    </a>
+</div>
+{% endblock %}

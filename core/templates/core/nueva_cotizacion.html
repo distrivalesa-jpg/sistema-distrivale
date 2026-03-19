@@ -1,0 +1,138 @@
+﻿{% extends 'core/base.html' %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>Nueva Cotización - DISTRIVALE S.A.</h2>
+        <a href="{% url 'lista_cotizaciones' %}" class="btn">Cancelar</a>
+    </div>
+
+    <form method="post" id="cotizacion-form">
+        {% csrf_token %}
+        
+        <div class="form-group">
+            <label>Cliente (opcional):</label>
+            <select name="cliente">
+                <option value="">--- Público General ---</option>
+                {% for c in clientes %}
+                <option value="{{ c.id }}">{{ c.nombre }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <label>Días de validez:</label>
+            <select name="dias_validez">
+                <option value="8">8 días</option>
+                <option value="15" selected>15 días</option>
+                <option value="30">30 días</option>
+                <option value="45">45 días</option>
+                <option value="60">60 días</option>
+            </select>
+        </div>
+
+        <h3>Productos</h3>
+        <div id="productos-container">
+            <div class="producto-row" style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                <div>
+                    <label>Producto:</label>
+                    <select name="producto_id[]" class="producto-select" required>
+                        <option value="">--- Seleccionar ---</option>
+                        {% for p in productos %}
+                        <option value="{{ p.id }}" data-precio="{{ p.precio_venta }}">
+                            {{ p.descripcion }} - ${{ p.precio_venta }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label>Cantidad:</label>
+                    <input type="number" name="cantidad[]" class="cantidad" min="1" required>
+                </div>
+                <div>
+                    <label>Subtotal:</label>
+                    <input type="text" class="subtotal" readonly value="$0">
+                </div>
+            </div>
+        </div>
+
+        <button type="button" id="agregar-producto" class="btn">+ Agregar otro producto</button>
+
+        <div style="margin-top: 2rem; text-align: right;">
+            <h3>Total: $<span id="total-cotizacion">0</span></h3>
+        </div>
+
+        <button type="submit" class="btn btn-success" style="width: 100%;">Generar Cotización</button>
+    </form>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const container = document.getElementById('productos-container');
+    const agregarBtn = document.getElementById('agregar-producto');
+    const totalSpan = document.getElementById('total-cotizacion');
+
+    function actualizarTotal() {
+        let total = 0;
+        document.querySelectorAll('.producto-row').forEach(row => {
+            const select = row.querySelector('.producto-select');
+            const cantidad = row.querySelector('.cantidad');
+            const subtotalInput = row.querySelector('.subtotal');
+            
+            if (select.value && cantidad.value) {
+                const precio = select.selectedOptions[0].dataset.precio || 0;
+                const subtotal = precio * cantidad.value;
+                subtotalInput.value = '$' + subtotal.toFixed(2);
+                total += subtotal;
+            } else {
+                subtotalInput.value = '$0';
+            }
+        });
+        totalSpan.textContent = total.toFixed(2);
+    }
+
+    function crearProductoRow() {
+        const row = document.createElement('div');
+        row.className = 'producto-row';
+        row.style.cssText = 'display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 1rem; margin-bottom: 1rem;';
+        
+        row.innerHTML = `
+            <div>
+                <label>Producto:</label>
+                <select name="producto_id[]" class="producto-select" required>
+                    <option value="">--- Seleccionar ---</option>
+                    {% for p in productos %}
+                    <option value="{{ p.id }}" data-precio="{{ p.precio_venta }}">
+                        {{ p.descripcion }} - ${{ p.precio_venta }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label>Cantidad:</label>
+                <input type="number" name="cantidad[]" class="cantidad" min="1" required>
+            </div>
+            <div>
+                <label>Subtotal:</label>
+                <input type="text" class="subtotal" readonly value="$0">
+                <button type="button" class="btn btn-danger" style="margin-top: 5px; padding: 2px 5px;" onclick="this.closest('.producto-row').remove(); actualizarTotal();">Eliminar</button>
+            </div>
+        `;
+        
+        return row;
+    }
+
+    agregarBtn.addEventListener('click', function() {
+        container.appendChild(crearProductoRow());
+    });
+
+    container.addEventListener('input', function(e) {
+        if (e.target.classList.contains('producto-select') || e.target.classList.contains('cantidad')) {
+            actualizarTotal();
+        }
+    });
+
+    window.actualizarTotal = actualizarTotal;
+});
+</script>
+{% endblock %}

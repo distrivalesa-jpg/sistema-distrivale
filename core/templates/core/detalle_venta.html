@@ -1,0 +1,60 @@
+﻿{% extends 'core/base.html' %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>Venta #{{ venta.id }}</h2>
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <a href="{% url 'nota_entrega_pdf' venta.id %}" class="btn btn-success">📄 PDF</a>
+            <a href="{% url 'lista_ventas' %}" class="btn">Volver</a>
+        </div>
+    </div>
+
+    <div style="margin-bottom: 1rem; font-size: 0.95rem;">
+        <p><strong>Fecha:</strong> {{ venta.fecha|date:"d/m/Y H:i" }}</p>
+        <p><strong>Cliente:</strong> {{ venta.cliente.nombre|default:"Público General" }}</p>
+        <p><strong>Vendedor:</strong> {{ venta.vendedor.nombre|default:"No asignado" }}</p>
+        <p><strong>Método de Pago:</strong> {{ venta.get_metodo_pago_display }}</p>
+        <p><strong>Total:</strong> ${{ venta.total }}</p>
+    </div>
+
+    <h3>Productos</h3>
+    <div style="overflow-x: auto;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Producto</th>
+                    <th>Cantidad</th>
+                    <th>P.Unitario</th>
+                    <th>Subtotal</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in detalles %}
+                <tr>
+                    <td>{{ d.producto.descripcion|truncatechars:25 }}</td>
+                    <td>{{ d.cantidad }}</td>
+                    <td>${{ d.precio_unitario }}</td>
+                    <td>${{ d.subtotal }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th colspan="3">Total:</th>
+                    <th>${{ venta.total }}</th>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    <div style="margin-top: 1.5rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
+        <a href="https://wa.me/584247096223?text=Hola%2C%20quisiera%20informaci%C3%B3n%20sobre%20la%20venta%20%23{{ venta.id }}" 
+           class="btn btn-whatsapp" 
+           style="flex: 1;"
+           target="_blank">
+            📱 Consultar por WhatsApp
+        </a>
+    </div>
+</div>
+{% endblock %}

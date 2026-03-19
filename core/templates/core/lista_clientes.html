@@ -1,0 +1,53 @@
+﻿{% extends 'core/base.html' %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>Clientes - DISTRIVALE S.A.</h2>
+        <a href="{% url 'agregar_cliente' %}" class="btn btn-success">+ Nuevo Cliente</a>
+    </div>
+
+    <div style="overflow-x: auto;">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Contacto</th>
+                    <th>Límite Crédito</th>
+                    <th>Saldo Actual</th>
+                    <th>Fecha Registro</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in clientes %}
+                <tr>
+                    <td>{{ c.id }}</td>
+                    <td>{{ c.nombre }}</td>
+                    <td>{{ c.contacto|default:"-" }}</td>
+                    <td>${{ c.limite_credito|floatformat:2 }}</td>
+                    <td>
+                        <span style="color: {% if c.saldo_credito > 0 %}#e74c3c{% else %}#27ae60{% endif %}; font-weight: bold;">
+                            ${{ c.saldo_credito|floatformat:2 }}
+                        </span>
+                        {% if c.saldo_credito > 0 %}
+                            <span class="badge badge-warning">💰</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ c.fecha_registro|date:"d/m/Y" }}</td>
+                    <td>
+                        <a href="{% url 'editar_cliente' c.id %}" class="btn">Editar</a>
+                        <a href="{% url 'estado_cuenta' c.id %}" class="btn btn-success">💰 Estado</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="text-center">No hay clientes registrados</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

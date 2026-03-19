@@ -1,0 +1,49 @@
+﻿{% extends 'core/base.html' %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>Vendedores - DISTRIVALE S.A.</h2>
+        <a href="{% url 'agregar_vendedor' %}" class="btn btn-success">+ Nuevo Vendedor</a>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Nombre</th>
+                <th>Contacto</th>
+                <th>Comisión %</th>
+                <th>Estado</th>
+                <th>Fecha Registro</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for v in vendedores %}
+            <tr>
+                <td>{{ v.id }}</td>
+                <td>{{ v.nombre }}</td>
+                <td>{{ v.contacto|default:"-" }}</td>
+                <td>{{ v.comision_porcentaje }}%</td>
+                <td>
+                    {% if v.activo %}
+                        <span class="badge" style="background: #27ae60; color: white;">Activo</span>
+                    {% else %}
+                        <span class="badge" style="background: #e74c3c; color: white;">Inactivo</span>
+                    {% endif %}
+                </td>
+                <td>{{ v.fecha_registro|date:"d/m/Y" }}</td>
+                <td>
+                    <a href="{% url 'editar_vendedor' v.id %}" class="btn">Editar</a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="7" class="text-center">No hay vendedores registrados</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

@@ -1,0 +1,259 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+    <title>DISTRIVALE S.A. - Catálogo de Productos</title>
+    {% load static %}
+    <style>
+        /* ===== RESET Y VARIABLES ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        :root {
+            --primary-orange: #F15A24;
+            --primary-gray: #4A4A4A;
+            --light-gray: #f4f7f6;
+            --white: #FFFFFF;
+            --whatsapp-green: #25D366;
+        }
+        
+        body {
+            background-color: var(--light-gray);
+            color: #333;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* ===== HEADER ===== */
+        .header {
+            background-color: var(--primary-gray);
+            color: white;
+            padding: 1rem;
+            text-align: center;
+        }
+        
+        .header h1 {
+            color: var(--primary-orange);
+            font-size: 1.8rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .header .slogan {
+            font-style: italic;
+            font-size: 1rem;
+            color: #ecf0f1;
+        }
+        
+        /* ===== NAVEGACIÓN ===== */
+        .nav-categorias {
+            background-color: white;
+            padding: 1rem;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+        
+        .nav-categorias a {
+            display: inline-block;
+            background-color: var(--primary-gray);
+            color: white;
+            padding: 0.5rem 1rem;
+            margin: 0.2rem;
+            border-radius: 4px;
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: background-color 0.3s;
+        }
+        
+        .nav-categorias a:hover {
+            background-color: var(--primary-orange);
+        }
+        
+        .nav-categorias a.activo {
+            background-color: var(--primary-orange);
+        }
+        
+        /* ===== CONTENEDOR PRINCIPAL ===== */
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1rem;
+            flex: 1;
+        }
+        
+        /* ===== BUSCADOR ===== */
+        .buscador {
+            margin-bottom: 2rem;
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .buscador input {
+            flex: 1;
+            padding: 0.7rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+        
+        .buscador button {
+            background-color: var(--primary-orange);
+            color: white;
+            border: none;
+            padding: 0 1.5rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        
+        /* ===== GRID DE PRODUCTOS ===== */
+        .productos-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .producto-card {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+            transition: transform 0.3s;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .producto-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+        }
+        
+        .producto-imagen {
+            height: 200px;
+            background: #f5f5f5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        
+        .producto-imagen img {
+            max-width: 100%;
+            max-height: 180px;
+            object-fit: contain;
+        }
+        
+        .producto-imagen .sin-imagen {
+            font-size: 4rem;
+            color: #999;
+        }
+        
+        .producto-info {
+            padding: 1rem;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .producto-categoria {
+            color: var(--primary-orange);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            margin-bottom: 0.3rem;
+        }
+        
+        .producto-nombre {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: var(--primary-gray);
+            margin-bottom: 0.5rem;
+        }
+        
+        .producto-precio {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--primary-orange);
+            margin-bottom: 1rem;
+        }
+        
+        .btn-whatsapp {
+            background-color: var(--whatsapp-green);
+            color: white;
+            text-decoration: none;
+            padding: 0.8rem;
+            border-radius: 4px;
+            text-align: center;
+            font-weight: bold;
+            transition: background-color 0.3s;
+            margin-top: auto;
+            display: block;
+        }
+        
+        .btn-whatsapp:hover {
+            background-color: #128C7E;
+        }
+        
+        /* ===== SIN RESULTADOS ===== */
+        .sin-resultados {
+            text-align: center;
+            padding: 3rem;
+            color: #666;
+            font-size: 1.2rem;
+        }
+        
+        /* ===== FOOTER ===== */
+        .footer {
+            text-align: center;
+            padding: 1.5rem;
+            color: var(--primary-gray);
+            border-top: 1px solid #ddd;
+            margin-top: 2rem;
+            background: white;
+        }
+        
+        /* ===== MEDIA QUERIES ===== */
+        @media screen and (max-width: 768px) {
+            .productos-grid {
+                grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+                gap: 1rem;
+            }
+            
+            .producto-imagen {
+                height: 150px;
+            }
+            
+            .producto-nombre {
+                font-size: 1rem;
+            }
+            
+            .producto-precio {
+                font-size: 1.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🏠 DISTRIVALE S.A.</h1>
+        <div class="slogan">"Tu proyecto en puerta. Sin recargo."</div>
+    </div>
+
+    <div class="container">
+        {% block content %}
+        {% endblock %}
+    </div>
+
+    <div class="footer">
+        DISTRIVALE S.A. - Todos los derechos reservados
+    </div>
+</body>
+</html>

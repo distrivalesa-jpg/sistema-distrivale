@@ -1,0 +1,39 @@
+﻿{% extends 'core/base.html' %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>Agregar Nuevo Vendedor</h2>
+        <a href="{% url 'lista_vendedores' %}" class="btn">Volver</a>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+        
+        <div class="form-group">
+            <label>Nombre:*</label>
+            <input type="text" name="nombre" required>
+        </div>
+        
+        <div class="form-group">
+            <label>Contacto (Tel/Email):</label>
+            <input type="text" name="contacto">
+        </div>
+        
+        <div class="form-group">
+            <label>Porcentaje de Comisión:*</label>
+            <input type="number" step="0.01" name="comision_porcentaje" value="0" required>
+            <small style="color: #666;">% que gana el vendedor sobre el total de la venta</small>
+        </div>
+        
+        <div class="form-group">
+            <label>
+                <input type="checkbox" name="activo" checked>
+                Vendedor Activo
+            </label>
+        </div>
+        
+        <button type="submit" class="btn btn-success">Guardar Vendedor</button>
+    </form>
+</div>
+{% endblock %}

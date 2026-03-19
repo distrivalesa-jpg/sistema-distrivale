@@ -1,0 +1,157 @@
+﻿{% extends 'core/base.html' %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>Editar Venta #{{ venta.id }} - DISTRIVALE S.A.</h2>
+        <a href="{% url 'lista_ventas' %}" class="btn">Cancelar</a>
+    </div>
+
+    <form method="post" id="venta-form">
+        {% csrf_token %}
+        
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="form-group">
+                <label>Fecha de la venta:</label>
+                <input type="date" name="fecha_venta" id="fecha_venta" value="{{ fecha_actual }}" class="form-control" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Cliente (opcional):</label>
+                <select name="cliente">
+                    <option value="">--- Público General ---</option>
+                    {% for c in clientes %}
+                    <option value="{{ c.id }}" {% if venta.cliente and c.id == venta.cliente.id %}selected{% endif %}>{{ c.nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>Vendedor:</label>
+                <select name="vendedor" required>
+                    <option value="">--- Seleccionar Vendedor ---</option>
+                    {% for v in vendedores %}
+                    <option value="{{ v.id }}" {% if venta.vendedor and v.id == venta.vendedor.id %}selected{% endif %}>{{ v.nombre }} ({{ v.comision_porcentaje }}% comisión)</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>Método de Pago:</label>
+                <select name="metodo_pago">
+                    <option value="EFECTIVO" {% if venta.metodo_pago == 'EFECTIVO' %}selected{% endif %}>Efectivo</option>
+                    <option value="TARJETA" {% if venta.metodo_pago == 'TARJETA' %}selected{% endif %}>Tarjeta</option>
+                    <option value="TRANSFERENCIA" {% if venta.metodo_pago == 'TRANSFERENCIA' %}selected{% endif %}>Transferencia</option>
+                    <option value="CREDITO" {% if venta.metodo_pago == 'CREDITO' %}selected{% endif %}>Crédito</option>
+                </select>
+            </div>
+        </div>
+
+        <h3>Productos</h3>
+        <div id="productos-container">
+            {% for d in detalles %}
+            <div class="producto-row" style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                <div>
+                    <label>Producto:</label>
+                    <select name="producto_id[]" class="producto-select" required>
+                        <option value="">--- Seleccionar ---</option>
+                        {% for p in productos %}
+                        <option value="{{ p.id }}" data-precio="{{ p.precio_venta }}" {% if p.id == d.producto.id %}selected{% endif %}>
+                            {{ p.descripcion }} - ${{ p.precio_venta }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label>Cantidad:</label>
+                    <input type="number" name="cantidad[]" class="cantidad" value="{{ d.cantidad }}" min="1" required>
+                </div>
+                <div>
+                    <label>Subtotal:</label>
+                    <input type="text" class="subtotal" readonly value="${{ d.subtotal }}">
+                    <button type="button" class="btn btn-danger" style="margin-top: 5px; padding: 2px 5px;" onclick="this.closest('.producto-row').remove(); actualizarTotal();">Eliminar</button>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <button type="button" id="agregar-producto" class="btn">+ Agregar otro producto</button>
+
+        <div style="margin-top: 2rem; text-align: right;">
+            <h3>Total: $<span id="total-venta">{{ venta.total }}</span></h3>
+        </div>
+
+        <button type="submit" class="btn btn-success" style="width: 100%;">Actualizar Venta</button>
+    </form>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const container = document.getElementById('productos-container');
+    const agregarBtn = document.getElementById('agregar-producto');
+    const totalSpan = document.getElementById('total-venta');
+
+    function actualizarTotal() {
+        let total = 0;
+        document.querySelectorAll('.producto-row').forEach(row => {
+            const select = row.querySelector('.producto-select');
+            const cantidad = row.querySelector('.cantidad');
+            const subtotalInput = row.querySelector('.subtotal');
+            
+            if (select.value && cantidad.value) {
+                const precio = select.selectedOptions[0].dataset.precio || 0;
+                const subtotal = precio * cantidad.value;
+                subtotalInput.value = '$' + subtotal.toFixed(2);
+                total += subtotal;
+            } else {
+                subtotalInput.value = '$0';
+            }
+        });
+        totalSpan.textContent = total.toFixed(2);
+    }
+
+    function crearProductoRow() {
+        const row = document.createElement('div');
+        row.className = 'producto-row';
+        row.style.cssText = 'display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 1rem; margin-bottom: 1rem;';
+        
+        row.innerHTML = `
+            <div>
+                <label>Producto:</label>
+                <select name="producto_id[]" class="producto-select" required>
+                    <option value="">--- Seleccionar ---</option>
+                    {% for p in productos %}
+                    <option value="{{ p.id }}" data-precio="{{ p.precio_venta }}">
+                        {{ p.descripcion }} - ${{ p.precio_venta }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label>Cantidad:</label>
+                <input type="number" name="cantidad[]" class="cantidad" min="1" required>
+            </div>
+            <div>
+                <label>Subtotal:</label>
+                <input type="text" class="subtotal" readonly value="$0">
+                <button type="button" class="btn btn-danger" style="margin-top: 5px; padding: 2px 5px;" onclick="this.closest('.producto-row').remove(); actualizarTotal();">Eliminar</button>
+            </div>
+        `;
+        
+        return row;
+    }
+
+    agregarBtn.addEventListener('click', function() {
+        container.appendChild(crearProductoRow());
+    });
+
+    container.addEventListener('input', function(e) {
+        if (e.target.classList.contains('producto-select') || e.target.classList.contains('cantidad')) {
+            actualizarTotal();
+        }
+    });
+
+    window.actualizarTotal = actualizarTotal;
+});
+</script>
+{% endblock %}

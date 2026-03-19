@@ -1,0 +1,26 @@
+﻿{% extends 'core/base.html' %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>Editar Abono - {{ abono.cliente.nombre }}</h2>
+        <a href="{% url 'estado_cuenta' abono.cliente.id %}" class="btn">Cancelar</a>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+        
+        <div class="form-group">
+            <label>Monto del Abono ($):*</label>
+            <input type="number" step="0.01" name="monto" value="{{ abono.monto }}" required>
+        </div>
+        
+        <div class="form-group">
+            <label>Observación:</label>
+            <input type="text" name="observacion" value="{{ abono.observacion|default:'' }}">
+        </div>
+        
+        <button type="submit" class="btn btn-success">Actualizar Abono</button>
+    </form>
+</div>
+{% endblock %}

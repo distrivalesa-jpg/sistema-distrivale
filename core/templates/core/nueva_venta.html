@@ -1,0 +1,311 @@
+﻿{% extends 'core/base.html' %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>Registrar Nueva Venta - DISTRIVALE S.A.</h2>
+        <a href="{% url 'inicio' %}" class="btn">Cancelar</a>
+    </div>
+
+    <form method="post" id="venta-form">
+        {% csrf_token %}
+        
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="form-group">
+                <label>Fecha de la venta:</label>
+                <input type="date" name="fecha_venta" id="fecha_venta" value="{{ fecha_hoy }}" class="form-control" required>
+                <small style="color: #666;">Puedes elegir cualquier fecha (pasada o futura)</small>
+            </div>
+            
+            <div class="form-group">
+                <label>Cliente (opcional):</label>
+                <select name="cliente" id="cliente_select">
+                    <option value="">--- Público General ---</option>
+                    {% for c in clientes %}
+                    <option value="{{ c.id }}" data-limite="{{ c.limite_credito }}" data-saldo="{{ c.saldo_credito }}">{{ c.nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>Vendedor:</label>
+                <select name="vendedor" required>
+                    <option value="">--- Seleccionar Vendedor ---</option>
+                    {% for v in vendedores %}
+                    <option value="{{ v.id }}">{{ v.nombre }} ({{ v.comision_porcentaje }}% comisión)</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>Método de Pago:</label>
+                <select name="metodo_pago" id="metodo_pago">
+                    <option value="EFECTIVO">Efectivo</option>
+                    <option value="TARJETA">Tarjeta</option>
+                    <option value="TRANSFERENCIA">Transferencia</option>
+                    <option value="CREDITO">Crédito</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-group" id="credito_checkbox" style="display: none;">
+            <label>
+                <input type="checkbox" name="es_credito" id="es_credito">
+                Marcar como Venta a Crédito
+            </label>
+            <small style="color: #666; display: block;" id="limite_info"></small>
+        </div>
+
+        <input type="checkbox" name="confirmar_futura" id="confirmar_futura" style="display: none;">
+
+        <h3>Productos</h3>
+        <div id="productos-container">
+            <div class="producto-row" style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                <div>
+                    <label>Producto:</label>
+                    <select name="producto_id[]" class="producto-select" required>
+                        <option value="">--- Seleccionar ---</option>
+                        {% for p in productos %}
+                        <option value="{{ p.id }}" data-precio="{{ p.precio_venta }}" data-stock="{{ p.stock_actual }}">
+                            {{ p.descripcion }} - ${{ p.precio_venta }} (Stock: {{ p.stock_actual }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label>Cantidad:</label>
+                    <input type="number" name="cantidad[]" class="cantidad" min="1" value="1" required>
+                </div>
+                <div>
+                    <label>Subtotal:</label>
+                    <input type="text" class="subtotal" readonly value="$0.00">
+                </div>
+            </div>
+        </div>
+
+        <button type="button" id="agregar-producto" class="btn">+ Agregar otro producto</button>
+
+        <div style="margin-top: 2rem; text-align: right;">
+            <h3>Total: $<span id="total-venta">0.00</span></h3>
+        </div>
+
+        <div id="modal-fecha-futura" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 9999; justify-content: center; align-items: center;">
+            <div style="background: white; padding: 2rem; border-radius: 10px; max-width: 400px; margin: 0 1rem;">
+                <h3 style="color: #F15A24; margin-bottom: 1rem;">⚠️ Fecha Futura</h3>
+                <p id="modal-mensaje" style="margin-bottom: 1.5rem;"></p>
+                <div style="display: flex; gap: 1rem; justify-content: flex-end;">
+                    <button type="button" id="cancelar-futura" class="btn">Cambiar fecha</button>
+                    <button type="button" id="confirmar-futura" class="btn btn-success">Sí, continuar</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="modal-credito" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 9999; justify-content: center; align-items: center;">
+            <div style="background: white; padding: 2rem; border-radius: 10px; max-width: 400px; margin: 0 1rem;">
+                <h3 style="color: #F15A24; margin-bottom: 1rem;">⚠️ Límite de Crédito</h3>
+                <p id="modal-credito-mensaje" style="margin-bottom: 1.5rem;"></p>
+                <div style="display: flex; gap: 1rem; justify-content: flex-end;">
+                    <button type="button" id="cancelar-credito" class="btn">Cambiar método</button>
+                    <button type="button" id="confirmar-credito" class="btn btn-success">Continuar</button>
+                </div>
+            </div>
+        </div>
+
+        <button type="submit" id="submit-btn" class="btn btn-success" style="width: 100%; margin-top: 1rem;">Registrar Venta</button>
+    </form>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const container = document.getElementById('productos-container');
+    const agregarBtn = document.getElementById('agregar-producto');
+    const totalSpan = document.getElementById('total-venta');
+    const fechaInput = document.getElementById('fecha_venta');
+    const modal = document.getElementById('modal-fecha-futura');
+    const modalMensaje = document.getElementById('modal-mensaje');
+    const cancelarBtn = document.getElementById('cancelar-futura');
+    const confirmarBtn = document.getElementById('confirmar-futura');
+    const confirmarCheckbox = document.getElementById('confirmar_futura');
+    const submitBtn = document.getElementById('submit-btn');
+    const metodoPago = document.getElementById('metodo_pago');
+    const creditoCheckbox = document.getElementById('credito_checkbox');
+    const esCredito = document.getElementById('es_credito');
+    const clienteSelect = document.getElementById('cliente_select');
+    const limiteInfo = document.getElementById('limite_info');
+    const modalCredito = document.getElementById('modal-credito');
+    const modalCreditoMensaje = document.getElementById('modal-credito-mensaje');
+    const cancelarCredito = document.getElementById('cancelar-credito');
+    const confirmarCredito = document.getElementById('confirmar-credito');
+    
+    let totalVenta = 0;
+    let excedeLimite = false;
+
+    function actualizarTotal() {
+        totalVenta = 0;
+        document.querySelectorAll('.producto-row').forEach(row => {
+            const select = row.querySelector('.producto-select');
+            const cantidad = row.querySelector('.cantidad');
+            const subtotalInput = row.querySelector('.subtotal');
+            
+            if (select && select.value && cantidad && cantidad.value) {
+                const precio = parseFloat(select.selectedOptions[0].dataset.precio);
+                const cant = parseFloat(cantidad.value);
+                
+                if (!isNaN(precio) && !isNaN(cant) && cant > 0) {
+                    const subtotal = precio * cant;
+                    subtotalInput.value = '$' + subtotal.toFixed(2);
+                    totalVenta += subtotal;
+                } else {
+                    subtotalInput.value = '$0.00';
+                }
+            } else {
+                subtotalInput.value = '$0.00';
+            }
+        });
+        totalSpan.textContent = totalVenta.toFixed(2);
+        verificarLimiteCredito();
+    }
+
+    function verificarLimiteCredito() {
+        if (metodoPago.value === 'CREDITO' && clienteSelect.value) {
+            const option = clienteSelect.selectedOptions[0];
+            const limite = parseFloat(option.dataset.limite) || 0;
+            const saldoActual = parseFloat(option.dataset.saldo) || 0;
+            const nuevoSaldo = saldoActual + totalVenta;
+            
+            if (limite > 0 && nuevoSaldo > limite) {
+                excedeLimite = true;
+                limiteInfo.innerHTML = `⚠️ Esta venta excede el límite de crédito. Saldo actual: $${saldoActual.toFixed(2)} + $${totalVenta.toFixed(2)} = $${nuevoSaldo.toFixed(2)} (Límite: $${limite.toFixed(2)})`;
+                limiteInfo.style.color = '#e74c3c';
+            } else {
+                excedeLimite = false;
+                limiteInfo.innerHTML = `Saldo actual: $${saldoActual.toFixed(2)} | Límite: $${limite.toFixed(2)} | Nuevo saldo: $${nuevoSaldo.toFixed(2)}`;
+                limiteInfo.style.color = '#27ae60';
+            }
+        }
+    }
+
+    function crearProductoRow() {
+        const row = document.createElement('div');
+        row.className = 'producto-row';
+        row.style.cssText = 'display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 1rem; margin-bottom: 1rem;';
+        
+        row.innerHTML = `
+            <div>
+                <label>Producto:</label>
+                <select name="producto_id[]" class="producto-select" required>
+                    <option value="">--- Seleccionar ---</option>
+                    {% for p in productos %}
+                    <option value="{{ p.id }}" data-precio="{{ p.precio_venta }}" data-stock="{{ p.stock_actual }}">
+                        {{ p.descripcion }} - ${{ p.precio_venta }} (Stock: {{ p.stock_actual }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label>Cantidad:</label>
+                <input type="number" name="cantidad[]" class="cantidad" min="1" value="1" required>
+            </div>
+            <div>
+                <label>Subtotal:</label>
+                <input type="text" class="subtotal" readonly value="$0.00">
+                <button type="button" class="btn btn-danger" style="margin-top: 5px; padding: 2px 5px;" onclick="this.closest('.producto-row').remove(); actualizarTotal();">Eliminar</button>
+            </div>
+        `;
+        
+        return row;
+    }
+
+    metodoPago.addEventListener('change', function() {
+        if (this.value === 'CREDITO') {
+            creditoCheckbox.style.display = 'block';
+            esCredito.checked = true;
+            verificarLimiteCredito();
+        } else {
+            creditoCheckbox.style.display = 'none';
+            esCredito.checked = false;
+        }
+    });
+
+    clienteSelect.addEventListener('change', function() {
+        if (metodoPago.value === 'CREDITO') {
+            verificarLimiteCredito();
+        }
+    });
+
+    agregarBtn.addEventListener('click', function() {
+        container.appendChild(crearProductoRow());
+        actualizarTotal();
+    });
+
+    container.addEventListener('input', function(e) {
+        if (e.target.classList.contains('producto-select') || e.target.classList.contains('cantidad')) {
+            actualizarTotal();
+        }
+    });
+
+    fechaInput.addEventListener('change', function() {
+        const hoy = new Date();
+        hoy.setHours(0, 0, 0, 0);
+        
+        const fechaSel = new Date(this.value);
+        fechaSel.setHours(0, 0, 0, 0);
+        
+        if (fechaSel > hoy) {
+            const options = { day: '2-digit', month: '2-digit', year: 'numeric' };
+            modalMensaje.textContent = `La fecha seleccionada (${fechaSel.toLocaleDateString('es-ES', options)}) es FUTURA. ¿Estás seguro de registrar esta venta?`;
+            modal.style.display = 'flex';
+        } else {
+            confirmarCheckbox.checked = false;
+        }
+    });
+
+    cancelarBtn.addEventListener('click', function() {
+        modal.style.display = 'none';
+        fechaInput.value = '{{ fecha_hoy }}';
+        confirmarCheckbox.checked = false;
+    });
+
+    confirmarBtn.addEventListener('click', function() {
+        modal.style.display = 'none';
+        confirmarCheckbox.checked = true;
+    });
+
+    cancelarCredito.addEventListener('click', function() {
+        modalCredito.style.display = 'none';
+        metodoPago.value = 'EFECTIVO';
+        creditoCheckbox.style.display = 'none';
+        esCredito.checked = false;
+    });
+
+    confirmarCredito.addEventListener('click', function() {
+        modalCredito.style.display = 'none';
+    });
+
+    submitBtn.addEventListener('click', function(e) {
+        const hoy = new Date();
+        hoy.setHours(0, 0, 0, 0);
+        
+        const fechaSel = new Date(fechaInput.value);
+        fechaSel.setHours(0, 0, 0, 0);
+        
+        if (fechaSel > hoy && !confirmarCheckbox.checked) {
+            e.preventDefault();
+            const options = { day: '2-digit', month: '2-digit', year: 'numeric' };
+            modalMensaje.textContent = `La fecha seleccionada (${fechaSel.toLocaleDateString('es-ES', options)}) es FUTURA. Debes confirmar para continuar.`;
+            modal.style.display = 'flex';
+            return;
+        }
+        
+        if (excedeLimite && metodoPago.value === 'CREDITO') {
+            e.preventDefault();
+            modalCreditoMensaje.textContent = 'Esta venta excede el límite de crédito del cliente. ¿Deseas continuar de todos modos?';
+            modalCredito.style.display = 'flex';
+        }
+    });
+
+    actualizarTotal();
+    window.actualizarTotal = actualizarTotal;
+});
+</script>
+{% endblock %}

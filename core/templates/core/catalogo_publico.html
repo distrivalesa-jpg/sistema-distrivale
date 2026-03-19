@@ -1,0 +1,52 @@
+﻿{% extends 'core/base_publica.html' %}
+
+{% block content %}
+<!-- CATEGORÍAS -->
+<div class="nav-categorias">
+    <a href="{% url 'catalogo_publico' %}" class="{% if not categoria_actual %}activo{% endif %}">📋 Todos</a>
+    {% for cat in categorias %}
+    <a href="{% url 'catalogo_publico_categoria' cat %}" class="{% if categoria_actual == cat %}activo{% endif %}">{{ cat }}</a>
+    {% endfor %}
+</div>
+
+<!-- BUSCADOR -->
+<form class="buscador" method="get" action="{% url 'catalogo_publico_buscar' %}">
+    <input type="text" name="q" placeholder="Buscar productos..." value="{{ query|default:'' }}">
+    <button type="submit">🔍 Buscar</button>
+</form>
+
+<!-- PRODUCTOS -->
+{% if productos %}
+<div class="productos-grid">
+    {% for p in productos %}
+    <div class="producto-card">
+        <div class="producto-imagen">
+            {% if p.imagen %}
+                <img src="{{ p.imagen.url }}" alt="{{ p.descripcion }}">
+            {% else %}
+                <div class="sin-imagen">📦</div>
+            {% endif %}
+        </div>
+        <div class="producto-info">
+            <div class="producto-categoria">{{ p.categoria|default:"Sin categoría" }}</div>
+            <div class="producto-nombre">{{ p.descripcion }}</div>
+            <div class="producto-precio">${{ p.precio_venta }}</div>
+            <a href="https://wa.me/{{ whatsapp_number }}?text=Hola%2C%20me%20interesa%20el%20producto%3A%20{{ p.descripcion|urlencode }}%20(C%C3%B3digo%3A%20{{ p.id }})%20Precio%3A%20%24{{ p.precio_venta }}%0A%0A%C2%BFPodr%C3%ADan%20indicarme%20disponibilidad%3F" 
+               class="btn-whatsapp" 
+               target="_blank">
+                📱 Pedir por WhatsApp
+            </a>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="sin-resultados">
+    {% if query %}
+        No se encontraron productos que coincidan con "{{ query }}"
+    {% else %}
+        No hay productos disponibles en esta categoría
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

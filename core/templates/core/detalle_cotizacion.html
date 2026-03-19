@@ -1,0 +1,53 @@
+﻿{% extends 'core/base.html' %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>Detalle de Cotización {{ cotizacion.numero }}</h2>
+        <div>
+            <a href="{% url 'generar_pdf_cotizacion' cotizacion.id %}" class="btn btn-success">📄 Descargar PDF</a>
+            <a href="{% url 'lista_cotizaciones' %}" class="btn">Volver</a>
+        </div>
+    </div>
+
+    <div style="margin-bottom: 2rem;">
+        <p><strong>Fecha:</strong> {{ cotizacion.fecha|date:"d/m/Y" }}</p>
+        <p><strong>Cliente:</strong> {{ cotizacion.cliente.nombre|default:"Público General" }}</p>
+        <p><strong>Válido hasta:</strong> {{ cotizacion.valido_hasta|date:"d/m/Y" }}</p>
+        <p><strong>Total:</strong> ${{ cotizacion.total }}</p>
+    </div>
+
+    <h3>Productos Cotizados</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>Producto</th>
+                <th>Cantidad</th>
+                <th>Precio Unitario</th>
+                <th>Subtotal</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for d in detalles %}
+            <tr>
+                <td>{{ d.producto.descripcion }}</td>
+                <td>{{ d.cantidad }}</td>
+                <td>${{ d.precio_unitario }}</td>
+                <td>${{ d.subtotal }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <th colspan="3" style="text-align: right;">Total:</th>
+                <th>${{ cotizacion.total }}</th>
+            </tr>
+        </tfoot>
+    </table>
+
+    <div style="margin-top: 2rem; display: flex; gap: 1rem;">
+        <a href="{% url 'convertir_cotizacion_a_venta' cotizacion.id %}" class="btn btn-success" style="flex: 1;">Convertir a Venta</a>
+        <a href="{% url 'editar_cotizacion' cotizacion.id %}" class="btn" style="flex: 1;">Editar Cotización</a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,519 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+    <title>DISTRIVALE S.A. - Sistema de Gestión</title>
+    {% load static %}
+    <style>
+        /* ===== RESET Y VARIABLES ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        :root {
+            --primary-orange: #F15A24;
+            --primary-gray: #4A4A4A;
+            --light-gray: #f4f7f6;
+            --white: #FFFFFF;
+            --whatsapp-green: #25D366;
+        }
+        
+        body {
+            background-color: var(--light-gray);
+            color: #333;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* ===== HEADER SUPERIOR ===== */
+        .header-top {
+            background-color: var(--primary-gray);
+            padding: 0.5rem 1rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            color: white;
+            font-size: 0.8rem;
+        }
+        
+        .header-top .empresa {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.5rem 1rem;
+            margin-bottom: 0.25rem;
+        }
+        
+        .header-top .slogan {
+            color: var(--primary-orange);
+            font-style: italic;
+            font-weight: 500;
+        }
+        
+        /* ===== NAVBAR PRINCIPAL ===== */
+        .navbar {
+            background-color: var(--primary-gray);
+            color: white;
+            padding: 0.5rem 1rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .navbar .logo-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+        
+        .navbar .logo-container img {
+            max-height: 50px;
+            max-width: 180px;
+            object-fit: contain;
+        }
+        
+        .navbar .logo-container .logo-placeholder {
+            background-color: var(--primary-orange);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 5px;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+        
+        /* ===== MENÚ HAMBURGUESA ===== */
+        .menu-toggle {
+            display: none;
+        }
+        
+        .menu-icon {
+            display: none;
+            font-size: 1.8rem;
+            cursor: pointer;
+            color: white;
+            margin: 0.5rem 0;
+        }
+        
+        .nav-links {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.5rem 1rem;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-links a {
+            color: #ecf0f1;
+            text-decoration: none;
+            font-weight: 500;
+            padding: 0.5rem;
+            border-radius: 4px;
+            transition: all 0.3s;
+            font-size: 0.95rem;
+        }
+        
+        .nav-links a:hover {
+            color: var(--primary-orange);
+            background-color: rgba(255,255,255,0.1);
+        }
+        
+        /* ===== INFO USUARIO ===== */
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-top: 0.5rem;
+        }
+        
+        .user-info span {
+            color: white;
+            font-size: 0.9rem;
+        }
+        
+        /* ===== CONTENEDOR PRINCIPAL ===== */
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 1rem auto;
+            padding: 0 1rem;
+            flex: 1;
+        }
+        
+        /* ===== TARJETAS ===== */
+        .card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .card-header {
+            border-bottom: 1px solid #eee;
+            padding-bottom: 0.75rem;
+            margin-bottom: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        
+        .card-header h2 {
+            color: var(--primary-gray);
+            font-size: 1.3rem;
+        }
+        
+        /* ===== BOTONES ===== */
+        .btn {
+            display: inline-block;
+            background-color: var(--primary-orange);
+            color: white;
+            padding: 0.6rem 1rem;
+            border-radius: 4px;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            font-size: 0.95rem;
+            transition: background-color 0.3s;
+            text-align: center;
+            font-weight: 500;
+        }
+        
+        .btn:hover {
+            background-color: #FF8A5C;
+        }
+        
+        .btn-success {
+            background-color: #27ae60;
+        }
+        
+        .btn-success:hover {
+            background-color: #2ecc71;
+        }
+        
+        .btn-danger {
+            background-color: #e74c3c;
+        }
+        
+        .btn-danger:hover {
+            background-color: #c0392b;
+        }
+        
+        .btn-whatsapp {
+            background-color: var(--whatsapp-green);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+        
+        .btn-whatsapp:hover {
+            background-color: #128C7E;
+        }
+        
+        .btn-block {
+            width: 100%;
+        }
+        
+        /* ===== BOTÓN FLOTANTE DE WHATSAPP ===== */
+        .whatsapp-float {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: var(--whatsapp-green);
+            color: white;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            z-index: 1000;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            animation: pulse 2s infinite;
+        }
+        
+        .whatsapp-float:hover {
+            transform: scale(1.1);
+            background-color: #128C7E;
+        }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(37, 211, 102, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(37, 211, 102, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(37, 211, 102, 0); }
+        }
+        
+        /* ===== TABLAS ===== */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+        
+        table th {
+            background-color: #f8f9fa;
+            padding: 0.6rem;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 2px solid #dee2e6;
+        }
+        
+        table td {
+            padding: 0.6rem;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        /* ===== ALERTAS ===== */
+        .alert {
+            padding: 0.75rem 1rem;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+        }
+        
+        .alert-success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .alert-warning {
+            background-color: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeeba;
+        }
+        
+        .alert-info {
+            background-color: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        
+        /* ===== FORMULARIOS ===== */
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 0.3rem;
+            font-weight: 500;
+            color: var(--primary-gray);
+            font-size: 0.95rem;
+        }
+        
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 0.6rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+        
+        /* ===== GRID RESPONSIVE ===== */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+        
+        /* ===== FOOTER ===== */
+        .footer {
+            text-align: center;
+            padding: 1rem;
+            color: var(--primary-gray);
+            border-top: 1px solid #ddd;
+            margin-top: 2rem;
+            font-size: 0.85rem;
+            background: white;
+        }
+        
+        /* ===== BADGES ===== */
+        .badge {
+            display: inline-block;
+            padding: 0.2rem 0.4rem;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+        
+        .badge-warning {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+        
+        .badge-danger {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        
+        /* ===== MEDIA QUERIES - VERSIÓN MÓVIL ===== */
+        @media screen and (max-width: 768px) {
+            .menu-icon {
+                display: block;
+            }
+            
+            .nav-links {
+                display: none;
+                flex-direction: column;
+                width: 100%;
+                text-align: center;
+            }
+            
+            .menu-toggle:checked ~ .nav-links {
+                display: flex;
+            }
+            
+            .nav-links a {
+                padding: 0.8rem;
+                border-top: 1px solid rgba(255,255,255,0.1);
+            }
+            
+            .card-header {
+                flex-direction: column;
+            }
+            
+            .card-header .btn {
+                width: 100%;
+            }
+            
+            table {
+                font-size: 0.8rem;
+            }
+            
+            table th, table td {
+                padding: 0.4rem;
+            }
+            
+            .whatsapp-float {
+                width: 50px;
+                height: 50px;
+                font-size: 1.8rem;
+                bottom: 15px;
+                right: 15px;
+            }
+            
+            .btn {
+                padding: 0.7rem;
+                font-size: 1rem;
+            }
+            
+            .user-info {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+        }
+        
+        @media screen and (max-width: 480px) {
+            .header-top .empresa {
+                flex-direction: column;
+                gap: 0.2rem;
+            }
+            
+            .container {
+                padding: 0 0.5rem;
+            }
+            
+            table {
+                display: block;
+                overflow-x: auto;
+                white-space: nowrap;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- BARRA SUPERIOR -->
+    <div class="header-top">
+        <div class="empresa">
+            <span>🏢 DISTRIVALE S.A.</span>
+        </div>
+        <div class="slogan">"Tu proyecto en puerta. Sin recargo."</div>
+    </div>
+
+    <!-- NAVBAR CON MENÚ HAMBURGUESA -->
+    <nav class="navbar">
+        <div class="logo-container">
+            <img src="{% static 'core/images/logo.jpg' %}" alt="DISTRIVALE S.A." 
+                 onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+            <span class="logo-placeholder" style="display: none;">DISTRIVALE S.A.</span>
+        </div>
+        
+        {% if user.is_authenticated %}
+        <!-- Checkbox oculto para menú hamburguesa -->
+        <input type="checkbox" id="menu-toggle" class="menu-toggle">
+        <label for="menu-toggle" class="menu-icon">☰</label>
+        
+        <div class="nav-links">
+            <a href="{% url 'inicio' %}">Inicio</a>
+            <a href="{% url 'lista_productos' %}">Inventario</a>
+            <a href="{% url 'lista_clientes' %}">Clientes</a>
+            {% if not es_vendedor %}
+                <a href="{% url 'lista_vendedores' %}">Vendedores</a>
+            {% endif %}
+            <a href="{% url 'catalogo_productos' %}">Catálogo</a>
+            <a href="{% url 'nueva_venta' %}">Registrar Venta</a>
+            <a href="{% url 'lista_cotizaciones' %}">Cotizaciones</a>
+            <a href="{% url 'reporte_mensual' %}">Reportes</a>
+            {% if user.is_superuser %}
+                <a href="/admin">Admin</a>
+            {% endif %}
+        </div>
+        
+        <div class="user-info">
+            <span>
+                👤 {{ user.username }}
+                {% if user.is_superuser %}
+                    (Admin)
+                {% elif user.vendedor %}
+                    (Vendedor)
+                {% endif %}
+            </span>
+            <a href="{% url 'cambiar_password' %}" class="btn" style="padding: 0.3rem 0.8rem;">🔑</a>
+            <a href="{% url 'logout' %}" class="btn btn-danger" style="padding: 0.3rem 0.8rem;">Salir</a>
+        </div>
+        {% endif %}
+    </nav>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <div class="container">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        {% block content %}
+        {% endblock %}
+    </div>
+
+    <!-- BOTÓN FLOTANTE DE WHATSAPP -->
+    <a href="https://wa.me/584247096223?text=Hola%2C%20quisiera%20informaci%C3%B3n%20sobre%20productos" 
+       class="whatsapp-float" 
+       target="_blank"
+       title="Contáctanos por WhatsApp">
+        📱
+    </a>
+
+    <!-- PIE DE PÁGINA -->
+    <div class="footer">
+        DISTRIVALE S.A. - Tu proyecto en puerta. Sin recargo.
+    </div>
+</body>
+</html>

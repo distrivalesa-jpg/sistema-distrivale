@@ -1,0 +1,99 @@
+﻿{% extends 'core/base.html' %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>Editar Producto: {{ producto.descripcion }} - DISTRIVALE S.A.</h2>
+        <a href="{% url 'lista_productos' %}" class="btn">Volver</a>
+    </div>
+
+    <form method="post" id="producto-form" enctype="multipart/form-data">
+        {% csrf_token %}
+        
+        <div class="form-group">
+            <label>Código de Barras:</label>
+            <input type="text" name="codigo_barras" value="{{ producto.codigo_barras|default:'' }}">
+        </div>
+        
+        <div class="form-group">
+            <label>Descripción:*</label>
+            <input type="text" name="descripcion" value="{{ producto.descripcion }}" required>
+        </div>
+        
+        <div class="form-group">
+            <label>Categoría:</label>
+            <input type="text" name="categoria" value="{{ producto.categoria|default:'' }}">
+        </div>
+        
+        <div class="form-group">
+            <label>Stock Actual:*</label>
+            <input type="number" name="stock_actual" value="{{ producto.stock_actual }}" required>
+        </div>
+        
+        <div class="form-group">
+            <label>Stock Mínimo:*</label>
+            <input type="number" name="stock_minimo" value="{{ producto.stock_minimo }}" required>
+        </div>
+        
+        <div class="form-group">
+            <label>Costo:*</label>
+            <input type="number" step="0.01" name="costo" id="costo" value="{{ producto.costo }}" required>
+        </div>
+        
+        <div class="form-group">
+            <label>Margen de Ganancia (%):*</label>
+            <input type="number" step="0.01" name="margen_ganancia" id="margen" value="{{ producto.margen_ganancia }}" required>
+        </div>
+        
+        <div class="form-group">
+            <label>Precio de Venta (calculado):</label>
+            <input type="text" id="precio_calculado" class="form-control" readonly value="${{ producto.calcular_precio_venta|floatformat:2 }}" style="background: #f0f0f0;">
+        </div>
+        
+        <div class="form-group">
+            <label>Precio de Venta Actual:</label>
+            <input type="number" step="0.01" name="precio_venta" id="precio_manual" value="{{ producto.precio_venta }}">
+        </div>
+        
+        <div class="form-group">
+            <label>Foto Actual:</label>
+            {% if producto.imagen %}
+                <div style="margin-bottom: 10px;">
+                    <img src="{{ producto.imagen.url }}" alt="{{ producto.descripcion }}" style="max-width: 200px; max-height: 200px; border-radius: 5px;">
+                </div>
+                <label>
+                    <input type="checkbox" name="eliminar_imagen"> Eliminar imagen actual
+                </label>
+            {% else %}
+                <p style="color: #999;">No hay imagen actual</p>
+            {% endif %}
+        </div>
+        
+        <div class="form-group">
+            <label>Nueva Foto (opcional):</label>
+            <input type="file" name="imagen" accept="image/*">
+        </div>
+        
+        <button type="submit" class="btn btn-success">Actualizar Producto</button>
+    </form>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const costo = document.getElementById('costo');
+    const margen = document.getElementById('margen');
+    const precioCalculado = document.getElementById('precio_calculado');
+    const precioManual = document.getElementById('precio_manual');
+    
+    function calcularPrecio() {
+        const c = parseFloat(costo.value) || 0;
+        const m = parseFloat(margen.value) || 0;
+        const precio = c * (1 + m / 100);
+        precioCalculado.value = '$' + precio.toFixed(2);
+    }
+    
+    costo.addEventListener('input', calcularPrecio);
+    margen.addEventListener('input', calcularPrecio);
+});
+</script>
+{% endblock %}

@@ -1,0 +1,95 @@
+﻿{% extends 'core/base.html' %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>Agregar Nuevo Producto - DISTRIVALE S.A.</h2>
+        <a href="{% url 'lista_productos' %}" class="btn">Volver</a>
+    </div>
+
+    <form method="post" id="producto-form" enctype="multipart/form-data">
+        {% csrf_token %}
+        
+        <div class="form-group">
+            <label>Código de Barras:</label>
+            <input type="text" name="codigo_barras">
+        </div>
+        
+        <div class="form-group">
+            <label>Descripción:*</label>
+            <input type="text" name="descripcion" required>
+        </div>
+        
+        <div class="form-group">
+            <label>Categoría:</label>
+            <input type="text" name="categoria">
+        </div>
+        
+        <div class="form-group">
+            <label>Stock Actual:*</label>
+            <input type="number" name="stock_actual" value="0" required>
+        </div>
+        
+        <div class="form-group">
+            <label>Stock Mínimo:*</label>
+            <input type="number" name="stock_minimo" value="5" required>
+        </div>
+        
+        <div class="form-group">
+            <label>Costo:*</label>
+            <input type="number" step="0.01" name="costo" id="costo" value="0" required>
+        </div>
+        
+        <div class="form-group">
+            <label>Margen de Ganancia (%):*</label>
+            <input type="number" step="0.01" name="margen_ganancia" id="margen" value="30" required>
+            <small style="color: #666;">Porcentaje de ganancia sobre el costo</small>
+        </div>
+        
+        <div class="form-group">
+            <label>Precio de Venta (calculado automáticamente):</label>
+            <input type="text" id="precio_calculado" class="form-control" readonly value="$0.00" style="background: #f0f0f0;">
+        </div>
+        
+        <div class="form-group">
+            <label>Precio de Venta Manual (opcional):</label>
+            <input type="number" step="0.01" name="precio_venta" id="precio_manual" value="0">
+        </div>
+        
+        <div class="form-group">
+            <label>Foto del Producto:</label>
+            <input type="file" name="imagen" accept="image/*">
+            <small style="color: #666;">Formatos permitidos: JPG, PNG, GIF</small>
+        </div>
+        
+        <button type="submit" class="btn btn-success">Guardar Producto</button>
+    </form>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const costo = document.getElementById('costo');
+    const margen = document.getElementById('margen');
+    const precioCalculado = document.getElementById('precio_calculado');
+    const precioManual = document.getElementById('precio_manual');
+    
+    function calcularPrecio() {
+        const c = parseFloat(costo.value) || 0;
+        const m = parseFloat(margen.value) || 0;
+        const precio = c * (1 + m / 100);
+        precioCalculado.value = '$' + precio.toFixed(2);
+        
+        // Si no hay precio manual, sugerir el calculado
+        if (!precioManual.value || parseFloat(precioManual.value) === 0) {
+            precioManual.value = precio.toFixed(2);
+        }
+    }
+    
+    costo.addEventListener('input', calcularPrecio);
+    margen.addEventListener('input', calcularPrecio);
+    
+    // Calcular al cargar la página
+    calcularPrecio();
+});
+</script>
+{% endblock %}

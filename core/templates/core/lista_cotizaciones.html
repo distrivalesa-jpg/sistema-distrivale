@@ -1,0 +1,49 @@
+﻿{% extends 'core/base.html' %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>Cotizaciones - DISTRIVALE S.A.</h2>
+        <a href="{% url 'nueva_cotizacion' %}" class="btn btn-success">+ Nueva Cotización</a>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>N° Cotización</th>
+                <th>Fecha</th>
+                <th>Cliente</th>
+                <th>Total</th>
+                <th>Válido Hasta</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for c in cotizaciones %}
+            <tr>
+                <td>{{ c.numero }}</td>
+                <td>{{ c.fecha|date:"d/m/Y" }}</td>
+                <td>{{ c.cliente.nombre|default:"Público General" }}</td>
+                <td>${{ c.total }}</td>
+                <td>
+                    {{ c.valido_hasta|date:"d/m/Y" }}
+                    {% if c.valido_hasta < today %}
+                        <span class="badge badge-danger">Vencida</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <a href="{% url 'detalle_cotizacion' c.id %}" class="btn">Ver</a>
+                    <a href="{% url 'generar_pdf_cotizacion' c.id %}" class="btn btn-success">PDF</a>
+                    <a href="{% url 'convertir_cotizacion_a_venta' c.id %}" class="btn">Convertir a Venta</a>
+                    <a href="{% url 'editar_cotizacion' c.id %}" class="btn">Editar</a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="6" class="text-center">No hay cotizaciones registradas</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

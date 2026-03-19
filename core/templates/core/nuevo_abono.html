@@ -1,0 +1,36 @@
+﻿{% extends 'core/base.html' %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>Registrar Abono - {{ cliente.nombre }}</h2>
+        <a href="{% url 'estado_cuenta' cliente.id %}" class="btn">Cancelar</a>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+        
+        <div class="form-group">
+            <label>Monto del Abono ($):*</label>
+            <input type="number" step="0.01" name="monto" required placeholder="Ej: 50.00">
+        </div>
+        
+        <div class="form-group">
+            <label>Venta asociada (opcional):</label>
+            <select name="venta">
+                <option value="">--- Ninguna (abono general) ---</option>
+                {% for v in ventas %}
+                <option value="{{ v.id }}">Venta #{{ v.id }} - ${{ v.total }} ({{ v.fecha|date:"d/m/Y" }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <label>Observación (opcional):</label>
+            <input type="text" name="observacion" placeholder="Ej: Abono a factura #101">
+        </div>
+        
+        <button type="submit" class="btn btn-success">Registrar Abono</button>
+    </form>
+</div>
+{% endblock %}

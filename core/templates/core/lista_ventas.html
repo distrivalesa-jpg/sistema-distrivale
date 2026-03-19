@@ -1,0 +1,88 @@
+﻿{% extends 'core/base.html' %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>Historial de Ventas - DISTRIVALE S.A.</h2>
+        <a href="{% url 'nueva_venta' %}" class="btn btn-success">+ Nueva Venta</a>
+    </div>
+
+    <style>
+        .fila-mes-anterior {
+            background-color: #f5f5f5 !important;
+        }
+        .fila-mes-anterior2 {
+            background-color: #e8e8e8 !important;
+        }
+        .fila-futura {
+            background-color: #fff3cd !important;
+            border-left: 4px solid #F15A24;
+        }
+        .fila-futura:hover {
+            background-color: #ffe69c !important;
+        }
+        .badge-futura {
+            background-color: #F15A24;
+            color: white;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            margin-left: 5px;
+        }
+    </style>
+
+    <div style="overflow-x: auto;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Venta #</th>
+                    <th>Fecha Venta</th>
+                    <th>Fecha Registro</th>
+                    <th>Cliente</th>
+                    <th>Vendedor</th>
+                    <th>Total</th>
+                    <th>Método</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for v in ventas %}
+                {% with mes_venta=v.fecha.month año_venta=v.fecha.year mes_actual=hoy.month año_actual=hoy.year %}
+                <tr class="
+                    {% if v.fecha.date > hoy %}fila-futura
+                    {% elif año_venta == año_actual and mes_venta == mes_actual %}fila-mes-actual
+                    {% elif año_venta == año_actual and mes_venta == mes_actual|add:"-1" %}fila-mes-anterior
+                    {% elif año_venta == año_actual and mes_venta < mes_actual|add:"-1" %}fila-mes-anterior2
+                    {% elif año_venta < año_actual %}fila-mes-anterior2
+                    {% endif %}
+                ">
+                    <td>{{ v.id }}</td>
+                    <td>
+                        {{ v.fecha|date:"d/m/Y" }}
+                        {% if v.fecha.date > hoy %}
+                            <span class="badge-futura">FUTURA</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ v.fecha_registro|date:"d/m/Y H:i" }}</td>
+                    <td>{{ v.cliente.nombre|default:"Público General" }}</td>
+                    <td>{{ v.vendedor.nombre|default:"-" }}</td>
+                    <td><strong>${{ v.total }}</strong></td>
+                    <td>{{ v.get_metodo_pago_display }}</td>
+                    <td>
+                        <a href="{% url 'detalle_venta' v.id %}" class="btn" style="padding: 0.3rem 0.5rem;">Ver</a>
+                        <a href="{% url 'editar_venta' v.id %}" class="btn" style="padding: 0.3rem 0.5rem;">✏️</a>
+                        <a href="{% url 'nota_entrega_pdf' v.id %}" class="btn btn-success" style="padding: 0.3rem 0.5rem;">PDF</a>
+                    </td>
+                </tr>
+                {% endwith %}
+                {% empty %}
+                <tr>
+                    <td colspan="8" class="text-center">No hay ventas registradas</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
