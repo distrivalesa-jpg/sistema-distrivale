@@ -4,7 +4,7 @@ from django.contrib import messages
 from django.db import transaction
 from django.utils import timezone
 from django.db.models import Sum, F
-from .models import Producto, Cliente, Venta, DetalleVenta, Cotizacion, DetalleCotizacion, Vendedor, Abono
+from .models import Producto, Cliente, Venta, DetalleVenta, Cotizacion, DetalleCotizacion, Vendedor, Abono, TasasCambio
 from datetime import datetime, timedelta
 from django.http import HttpResponse
 import openpyxl
@@ -19,6 +19,7 @@ from django.conf import settings
 from decimal import Decimal
 from django.contrib.auth.decorators import login_required
 from .decorators import vendedor_required, admin_required
+from django.db.models import Q
 
 # ============================================
 # FUNCIÓN DE INICIO (DASHBOARD)
@@ -28,7 +29,6 @@ def inicio(request):
     hoy = timezone.now().date()
     primer_dia_mes = datetime(hoy.year, hoy.month, 1)
     
-    # Si es vendedor, solo ver sus ventas
     if hasattr(request.user, 'vendedor'):
         ventas_hoy = Venta.objects.filter(vendedor=request.user.vendedor, fecha__date=hoy)
         ventas_mes = Venta.objects.filter(vendedor=request.user.vendedor, fecha__date__gte=primer_dia_mes)
@@ -243,7 +243,6 @@ def nueva_venta(request):
             if cid:
                 venta.cliente = Cliente.objects.get(id=cid)
             
-            # Si es vendedor, asignarlo automáticamente
             if hasattr(request.user, 'vendedor'):
                 venta.vendedor = request.user.vendedor
             else:
@@ -318,7 +317,6 @@ def lista_ventas(request):
 @login_required
 def detalle_venta(request, venta_id):
     venta = get_object_or_404(Venta, id=venta_id)
-    # Verificar que el vendedor solo vea sus ventas
     if hasattr(request.user, 'vendedor') and venta.vendedor != request.user.vendedor:
         messages.error(request, 'No tienes permiso para ver esta venta')
         return redirect('lista_ventas')
@@ -328,7 +326,6 @@ def detalle_venta(request, venta_id):
 @login_required
 def editar_venta(request, venta_id):
     venta = get_object_or_404(Venta, id=venta_id)
-    # Verificar que el vendedor solo edite sus ventas
     if hasattr(request.user, 'vendedor') and venta.vendedor != request.user.vendedor:
         messages.error(request, 'No tienes permiso para editar esta venta')
         return redirect('lista_ventas')
@@ -353,7 +350,6 @@ def editar_venta(request, venta_id):
         else:
             venta.cliente = None
             
-        # Solo admin puede cambiar el vendedor
         if not hasattr(request.user, 'vendedor'):
             vid = request.POST.get('vendedor')
             if vid:
@@ -407,7 +403,6 @@ def editar_venta(request, venta_id):
 @login_required
 def nota_entrega_pdf(request, venta_id):
     venta = get_object_or_404(Venta, id=venta_id)
-    # Verificar que el vendedor solo vea sus ventas
     if hasattr(request.user, 'vendedor') and venta.vendedor != request.user.vendedor:
         messages.error(request, 'No tienes permiso para ver esta venta')
         return redirect('lista_ventas')
@@ -473,7 +468,7 @@ def nota_entrega_pdf(request, venta_id):
 
 
 # ============================================
-# REPORTES DETALLADOS
+# REPORTES
 # ============================================
 @login_required
 def reporte_mensual(request):
@@ -497,7 +492,6 @@ def reporte_mensual(request):
     
     ventas_query = Venta.objects.filter(fecha__date__gte=fecha_inicio, fecha__date__lte=fecha_fin)
     
-    # Si es vendedor, solo ver sus ventas
     if hasattr(request.user, 'vendedor'):
         ventas_query = ventas_query.filter(vendedor=request.user.vendedor)
         tipo = 'vendedor'
@@ -719,7 +713,6 @@ def nueva_cotizacion(request):
         if cid:
             cot.cliente = Cliente.objects.get(id=cid)
         
-        # Si es vendedor, asignarlo automáticamente
         if hasattr(request.user, 'vendedor'):
             cot.vendedor = request.user.vendedor
         else:
@@ -762,7 +755,6 @@ def nueva_cotizacion(request):
 @login_required
 def detalle_cotizacion(request, cotizacion_id):
     cotizacion = get_object_or_404(Cotizacion, id=cotizacion_id)
-    # Verificar que el vendedor solo vea sus cotizaciones
     if hasattr(request.user, 'vendedor') and cotizacion.vendedor != request.user.vendedor:
         messages.error(request, 'No tienes permiso para ver esta cotización')
         return redirect('lista_cotizaciones')
@@ -772,7 +764,6 @@ def detalle_cotizacion(request, cotizacion_id):
 @login_required
 def editar_cotizacion(request, cotizacion_id):
     cot = get_object_or_404(Cotizacion, id=cotizacion_id)
-    # Verificar que el vendedor solo edite sus cotizaciones
     if hasattr(request.user, 'vendedor') and cot.vendedor != request.user.vendedor:
         messages.error(request, 'No tienes permiso para editar esta cotización')
         return redirect('lista_cotizaciones')
@@ -789,7 +780,6 @@ def editar_cotizacion(request, cotizacion_id):
         else:
             cot.cliente = None
         
-        # Solo admin puede cambiar el vendedor
         if not hasattr(request.user, 'vendedor'):
             vid = request.POST.get('vendedor')
             if vid:
@@ -836,7 +826,6 @@ def editar_cotizacion(request, cotizacion_id):
 @login_required
 def generar_pdf_cotizacion(request, cotizacion_id):
     cot = get_object_or_404(Cotizacion, id=cotizacion_id)
-    # Verificar que el vendedor solo vea sus cotizaciones
     if hasattr(request.user, 'vendedor') and cot.vendedor != request.user.vendedor:
         messages.error(request, 'No tienes permiso para ver esta cotización')
         return redirect('lista_cotizaciones')
@@ -904,7 +893,6 @@ def generar_pdf_cotizacion(request, cotizacion_id):
 @login_required
 def convertir_cotizacion_a_venta(request, cotizacion_id):
     cot = get_object_or_404(Cotizacion, id=cotizacion_id)
-    # Verificar que el vendedor solo convierta sus cotizaciones
     if hasattr(request.user, 'vendedor') and cot.vendedor != request.user.vendedor:
         messages.error(request, 'No tienes permiso para convertir esta cotización')
         return redirect('lista_cotizaciones')
@@ -1282,3 +1270,124 @@ def catalogo_publico_buscar(request):
         'whatsapp_number': whatsapp_number,
     }
     return render(request, 'core/catalogo_publico.html', context)
+
+
+# ============================================
+# LISTA DE PRECIOS PARA VENDEDORES
+# ============================================
+@login_required
+def lista_precios(request):
+    """Página de lista de precios para vendedores"""
+    productos = Producto.objects.all().order_by('categoria', 'descripcion')
+    categorias = Producto.objects.values_list('categoria', flat=True).distinct().order_by('categoria')
+    categorias = [c for c in categorias if c]
+    
+    # Obtener tasas de cambio
+    try:
+        tasa_cop = TasasCambio.objects.get(moneda='COP').tasa
+    except TasasCambio.DoesNotExist:
+        tasa_cop = 0
+    try:
+        tasa_bs = TasasCambio.objects.get(moneda='BS').tasa
+    except TasasCambio.DoesNotExist:
+        tasa_bs = 0
+    
+    # Buscar por nombre
+    query = request.GET.get('q', '')
+    if query:
+        productos = productos.filter(descripcion__icontains=query)
+    
+    # Filtrar por categoría
+    categoria_filtro = request.GET.get('categoria', '')
+    if categoria_filtro:
+        productos = productos.filter(categoria=categoria_filtro)
+    
+    context = {
+        'productos': productos,
+        'categorias': categorias,
+        'categoria_actual': categoria_filtro,
+        'query': query,
+        'tasa_cop': tasa_cop,
+        'tasa_bs': tasa_bs,
+        'hoy': timezone.now(),
+    }
+    return render(request, 'core/lista_precios.html', context)
+
+@login_required
+def lista_precios_pdf(request):
+    """Exportar lista de precios a PDF"""
+    productos = Producto.objects.all().order_by('categoria', 'descripcion')
+    
+    # Obtener tasas de cambio
+    try:
+        tasa_cop = TasasCambio.objects.get(moneda='COP').tasa
+    except TasasCambio.DoesNotExist:
+        tasa_cop = 0
+    try:
+        tasa_bs = TasasCambio.objects.get(moneda='BS').tasa
+    except TasasCambio.DoesNotExist:
+        tasa_bs = 0
+    
+    # Crear respuesta PDF
+    response = HttpResponse(content_type='application/pdf')
+    response['Content-Disposition'] = 'attachment; filename="lista_precios_distrivale.pdf"'
+    
+    doc = SimpleDocTemplate(response, pagesize=A4, topMargin=0.5*inch, bottomMargin=0.5*inch)
+    elements = []
+    styles = getSampleStyleSheet()
+    
+    # Estilos personalizados
+    styles.add(ParagraphStyle(name='CenteredTitle', parent=styles['Heading1'], alignment=TA_CENTER, spaceAfter=20, textColor=colors.HexColor('#F15A24'), fontSize=18))
+    styles.add(ParagraphStyle(name='CompanyName', parent=styles['Normal'], alignment=TA_CENTER, fontSize=14, textColor=colors.HexColor('#4A4A4A'), spaceAfter=5))
+    styles.add(ParagraphStyle(name='Slogan', parent=styles['Normal'], alignment=TA_CENTER, fontSize=10, textColor=colors.HexColor('#F15A24'), spaceAfter=10))
+    styles.add(ParagraphStyle(name='LeftAlign', parent=styles['Normal'], alignment=TA_LEFT, fontSize=9))
+    
+    # Logo
+    lp = os.path.join(settings.BASE_DIR, 'core/static/core/images/logo.jpg')
+    if os.path.exists(lp):
+        try:
+            logo = Image(lp, width=1.5*inch, height=0.75*inch)
+            logo.hAlign = TA_CENTER
+            elements.append(logo)
+        except:
+            pass
+    
+    elements.append(Paragraph("DISTRIVALE S.A.", styles['CompanyName']))
+    elements.append(Paragraph("Tu proyecto en puerta. Sin recargo.", styles['Slogan']))
+    elements.append(Paragraph("LISTA DE PRECIOS", styles['CenteredTitle']))
+    elements.append(Paragraph(f"Fecha: {timezone.now().strftime('%d/%m/%Y %H:%M')}", styles['Normal']))
+    elements.append(Paragraph(f"Tasas: 1 USD = {tasa_cop:,.0f} COP | 1 USD = {tasa_bs:,.0f} Bs", styles['Normal']))
+    elements.append(Spacer(1, 0.3*inch))
+    
+    # Tabla de productos
+    data = [['Código', 'Producto', 'Categoría', 'USD', 'COP', 'Bs']]
+    
+    for p in productos:
+        precio_usd = float(p.precio_venta)
+        precio_cop = precio_usd * float(tasa_cop) if tasa_cop else 0
+        precio_bs = precio_usd * float(tasa_bs) if tasa_bs else 0
+        
+        data.append([
+            str(p.id),
+            p.descripcion[:40],
+            p.categoria[:20] if p.categoria else '-',
+            f"${precio_usd:.2f}",
+            f"${precio_cop:,.0f}" if precio_cop > 0 else '-',
+            f"{precio_bs:,.0f} Bs" if precio_bs > 0 else '-'
+        ])
+    
+    tabla = Table(data, colWidths=[0.7*inch, 2.8*inch, 1*inch, 0.8*inch, 1.2*inch, 1*inch])
+    tabla.setStyle(TableStyle([
+        ('BACKGROUND', (0,0), (-1,0), colors.HexColor('#F15A24')),
+        ('TEXTCOLOR', (0,0), (-1,0), colors.whitesmoke),
+        ('ALIGN', (0,0), (-1,-1), 'CENTER'),
+        ('FONTNAME', (0,0), (-1,0), 'Helvetica-Bold'),
+        ('FONTSIZE', (0,0), (-1,0), 10),
+        ('GRID', (0,0), (-1,-1), 0.5, colors.lightgrey),
+        ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
+    ]))
+    
+    elements.append(tabla)
+    
+    doc.build(elements)
+    return response

@@ -140,3 +140,20 @@ class DetalleCotizacion(models.Model):
     
     def subtotal(self):
         return self.cantidad * self.precio_unitario
+
+class TasasCambio(models.Model):
+    """Tasas de cambio para conversión de monedas"""
+    MONEDAS = [
+        ('COP', 'Peso Colombiano'),
+        ('BS', 'Bolívar'),
+    ]
+    moneda = models.CharField(max_length=10, choices=MONEDAS, unique=True)
+    tasa = models.DecimalField(max_digits=12, decimal_places=2, default=0, help_text="Valor de 1 USD en esta moneda")
+    actualizado = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        app_label = 'core'
+        verbose_name_plural = "Tasas de cambio"
+    
+    def __str__(self):
+        return f"1 USD = {self.tasa} {self.moneda}"

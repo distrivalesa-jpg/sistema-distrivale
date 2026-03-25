@@ -48,6 +48,10 @@ urlpatterns = [
     path('catalogo/', views.catalogo_productos, name='catalogo_productos'),
     path('catalogo/pdf/', views.catalogo_pdf, name='catalogo_pdf'),
     path('catalogo/categoria/<str:categoria>/', views.catalogo_por_categoria, name='catalogo_por_categoria'),
+    
+    # NUEVAS URLs para Lista de Precios
+    path('lista-precios/', views.lista_precios, name='lista_precios'),
+    path('lista-precios/pdf/', views.lista_precios_pdf, name='lista_precios_pdf'),
 ]
 
 if settings.DEBUG:

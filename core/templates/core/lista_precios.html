@@ -1,0 +1,182 @@
+﻿{% extends 'core/base.html' %}
+{% load multiplicar %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>📋 Lista de Precios - DISTRIVALE S.A.</h2>
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <a href="{% url 'lista_precios_pdf' %}" class="btn btn-success">📥 Descargar PDF</a>
+            <a href="{% url 'inicio' %}" class="btn">Volver</a>
+        </div>
+    </div>
+
+    <!-- Información de tasas -->
+    <div style="background: #f8f9fa; padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
+        <div style="display: flex; justify-content: space-between; flex-wrap: wrap;">
+            <span><strong>📅 Actualizado:</strong> {{ hoy|date:"d/m/Y H:i" }}</span>
+            <span><strong>💵 Tasas:</strong> 1 USD = {{ tasa_cop|floatformat:0 }} COP | 1 USD = {{ tasa_bs|floatformat:0 }} Bs</span>
+        </div>
+    </div>
+
+    <!-- Buscador y filtros -->
+    <form method="get" style="margin-bottom: 1.5rem; display: flex; flex-wrap: wrap; gap: 0.5rem;">
+        <input type="text" name="q" value="{{ query }}" placeholder="Buscar producto..." style="flex: 2; padding: 0.6rem; border: 1px solid #ddd; border-radius: 4px;">
+        <select name="categoria" style="padding: 0.6rem; border: 1px solid #ddd; border-radius: 4px;">
+            <option value="">Todas las categorías</option>
+            {% for cat in categorias %}
+            <option value="{{ cat }}" {% if categoria_actual == cat %}selected{% endif %}>{{ cat }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn">🔍 Buscar</button>
+        {% if query or categoria_actual %}
+            <a href="{% url 'lista_precios' %}" class="btn">Limpiar</a>
+        {% endif %}
+    </form>
+
+    <!-- Tabla de productos -->
+    <div style="overflow-x: auto;">
+        <table class="tabla-precios">
+            <thead>
+                <tr>
+                    <th>Código</th>
+                    <th>Producto</th>
+                    <th>Categoría</th>
+                    <th>USD ($)</th>
+                    <th>COP ($)</th>
+                    <th>Bs</th>
+                 </thead>
+            <tbody>
+                {% for p in productos %}
+                <tr>
+                    <td style="text-align: center;">{{ p.id }}</td>
+                    <td>{{ p.descripcion }}</td>
+                    <td>{{ p.categoria|default:"-" }}</td>
+                    <td style="font-weight: bold; color: #F15A24;">${{ p.precio_venta|floatformat:2 }}</td>
+                    <td>
+                        {% if tasa_cop %}
+                            ${{ p.precio_venta|multiply:tasa_cop|floatformat:0 }}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if tasa_bs %}
+                            {{ p.precio_venta|multiply:tasa_bs|floatformat:0 }} Bs
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" style="text-align: center;">No hay productos registrados</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- CALCULADORA DE PRECIOS -->
+<div class="card" style="margin-top: 2rem;">
+    <div class="card-header">
+        <h2>🧮 Calculadora de Precios</h2>
+        <p style="color: #666; font-size: 0.9rem;">Calcula precios con descuentos y márgenes</p>
+    </div>
+    
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+        <div>
+            <div class="form-group">
+                <label>Costo de compra ($ USD):</label>
+                <input type="number" step="0.01" id="costo_compra" class="form-control" placeholder="Ej: 50" value="">
+            </div>
+            <div class="form-group">
+                <label>Descuento del distribuidor (%):</label>
+                <input type="number" step="0.01" id="descuento" class="form-control" placeholder="Ej: 30" value="">
+            </div>
+            <div class="form-group">
+                <label>Margen de ganancia deseado (%):</label>
+                <input type="number" step="0.01" id="margen" class="form-control" placeholder="Ej: 20" value="">
+            </div>
+            <button class="btn btn-success" id="calcular-btn" style="width: 100%;">Calcular</button>
+        </div>
+        <div id="resultado-calculadora" style="background: #f8f9fa; padding: 1rem; border-radius: 8px;">
+            <h3 style="margin-top: 0;">Resultado:</h3>
+            <p><strong>Costo real después de descuento:</strong> <span id="costo_real" style="font-size: 1.1rem;">$0.00</span></p>
+            <p><strong>Precio de venta sugerido:</strong> <span id="precio_venta_sugerido" style="color: #F15A24; font-size: 1.3rem; font-weight: bold;">$0.00</span></p>
+            <hr>
+            <p><strong>💰 En COP:</strong> <span id="precio_cop">$0</span></p>
+            <p><strong>💰 En Bs:</strong> <span id="precio_bs">0 Bs</span></p>
+            <p style="font-size: 0.8rem; color: #666; margin-bottom: 0;">* Tasas utilizadas: 1 USD = {{ tasa_cop|floatformat:0 }} COP | 1 USD = {{ tasa_bs|floatformat:0 }} Bs</p>
+        </div>
+    </div>
+</div>
+
+<style>
+    .tabla-precios {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    .tabla-precios th {
+        background-color: #F15A24;
+        color: white;
+        padding: 10px;
+        text-align: left;
+    }
+    .tabla-precios td {
+        padding: 8px;
+        border-bottom: 1px solid #ddd;
+    }
+    .tabla-precios tr:hover {
+        background-color: #f5f5f5;
+    }
+    @media (max-width: 768px) {
+        .tabla-precios th, .tabla-precios td {
+            padding: 6px;
+            font-size: 0.85rem;
+        }
+    }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const costoCompra = document.getElementById('costo_compra');
+    const descuento = document.getElementById('descuento');
+    const margen = document.getElementById('margen');
+    const calcularBtn = document.getElementById('calcular-btn');
+    
+    const tasaCop = {{ tasa_cop|default:0 }};
+    const tasaBs = {{ tasa_bs|default:0 }};
+    
+    function calcular() {
+        let costo = parseFloat(costoCompra.value) || 0;
+        let desc = parseFloat(descuento.value) || 0;
+        let marg = parseFloat(margen.value) || 0;
+        
+        // Costo real después de descuento
+        let costoReal = costo * (1 - desc / 100);
+        // Precio de venta después de aplicar margen
+        let precioVenta = costoReal * (1 + marg / 100);
+        
+        // Mostrar resultados
+        document.getElementById('costo_real').innerHTML = `$${costoReal.toFixed(2)}`;
+        document.getElementById('precio_venta_sugerido').innerHTML = `$${precioVenta.toFixed(2)}`;
+        
+        // Conversiones
+        let precioCop = precioVenta * tasaCop;
+        let precioBs = precioVenta * tasaBs;
+        
+        document.getElementById('precio_cop').innerHTML = `$${precioCop.toFixed(0)}`;
+        document.getElementById('precio_bs').innerHTML = `${precioBs.toFixed(0)} Bs`;
+    }
+    
+    calcularBtn.addEventListener('click', calcular);
+    
+    // Calcular automáticamente al escribir
+    [costoCompra, descuento, margen].forEach(input => {
+        input.addEventListener('input', calcular);
+    });
+});
+</script>
+{% endblock %}
